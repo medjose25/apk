@@ -1,0 +1,33 @@
+name: 2 - Crear llave de firma (UNA SOLA VEZ)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  llave:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Generar llave
+        run: |
+          PASS=$(openssl rand -hex 16)
+          keytool -genkeypair -keystore upload.jks -alias upload \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$PASS" -keypass "$PASS" \
+            -dname "CN=Latas de Cafe, O=Finca, C=NI"
+          base64 -w0 upload.jks > KEYSTORE_BASE64.txt
+          echo -n "$PASS" > KEYSTORE_PASSWORD.txt
+
+      - name: Guardar archivos (se borran en 1 día)
+        uses: actions/upload-artifact@v4
+        with:
+          name: llave-de-firma
+          retention-days: 1
+          path: |
+            upload.jks
+            KEYSTORE_BASE64.txt
+            KEYSTORE_PASSWORD.txt
